@@ -198,6 +198,50 @@ GitHub：`git add -A`、`git commit`、`git tag v1.3.0`、`git push`、`git push
 
 GitHub：先雙擊 `dist\git_push.bat`（commit＋push main），確認 `dist\git_push.log` 最後一行是 `RESULT=OK`，再雙擊 `dist\git_tag.bat`（建立並推送 tag v1.3.1，看 `dist\git_tag.log`）。Release 附上 `setup.exe`（不放 MSIX）。
 
+### 2.9 1.3.2 版：修正目錄點選時編輯器跳錯行
+
+版本為 1.3.2（MSIX 1.3.2.0）。修正：文件中有寫在引用（`> # 標題`）或清單項目（`- # 標題`、`1. # 標題`，含巢狀）裡的標題時，預覽與目錄都會列出，但編輯模式下點目錄，這個標題之後的每一項，編輯器都會跳到錯誤的行（預覽本身的跳轉正確）。另外修正引用內的 setext 標題（`> 標題` 下一行 `> ===`），以及 front matter 後緊接引用標題的情況。同時新增回歸測試（`tests\`、`run_tests.bat`、`MODULES.md`），只用於開發，不會進入安裝包。沒有新增權限或功能宣告，認證備註（3.8）與商店描述不需修改。
+
+| 步驟 | 在哪裡做 | 內容 |
+|---|---|---|
+| 1 | 電腦（檔案總管） | 雙擊 `qMDView_ms\run_tests.bat` → `dist\test_results.log` 最後一行為 `RESULT=OK`（第一次約 1～2 分鐘） |
+| 2 | 電腦（檔案總管） | 雙擊 `qMDView_ms\build_release.bat` → 產出 `dist\qMDView-1.3.2-setup.exe` 與 `dist\qMDView-1.3.2.0-x64.msix`（失敗時看 `dist\build_release.log`） |
+| 3 | 電腦 | 執行 `qMDView-1.3.2-setup.exe` 覆蓋安裝，依下方「測試清單」逐項確認 |
+| 4 | 網頁（Partner Center） | 看 qMDView 目前的提交狀態：**1.3.1 已上架** → 按「Update」建立新提交；**1.3.1 還在認證中** → 等認證完成才能建新提交；**1.3.1 還沒送出** → 直接在該提交把套件換成 1.3.2 |
+| 5 | 網頁（Partner Center）→ Packages | 上傳 `qMDView-1.3.2.0-x64.msix`，舊套件（1.3.1.0）移除 |
+| 6 | 網頁（Partner Center）→ Store listings | 繁中與英文清單各填 What's new（下方；1.3.1 沒上架過就用「合併版」） |
+| 7 | 網頁（Partner Center） | Submit to the Store；認證通常 3 個工作天內 |
+
+**測試清單**（電腦；測試檔 `dist\t132\toc_container_test.md`）：
+
+1. 開測試檔 → 目錄（Ctrl+2）列出 9 個標題，含「引用內的標題」「清單內的標題」「編號清單內的標題」「巢狀：引用裡的清單」「引用內的 setext 標題」
+2. `Ctrl+E` 開編輯器 → 從上到下逐一點目錄每一項：編輯器游標都停在該標題那一行（重點：點「結尾」要跳到最後的 `# 結尾`，不是更前面的行）
+3. 不開編輯器時點目錄 → 預覽跳到對應章節（與 1.3.1 相同）
+4. 1.3.1 抽測：開 `dist\t131\html_void_test.md`，最後一節「結尾」有顯示
+5. 1.3.0 抽測：雙擊兩個 .md 檔 → 同一視窗兩個分頁；重新啟動後分頁恢復
+
+**What's new in this version**：
+
+1.3.1 已上架（只寫這次的修正）：
+
+- 繁體中文：`修正：文件中有寫在引用或清單裡的標題時，編輯模式下點選目錄，編輯器會跳到錯誤的行。`
+- English：`Fixed: in edit mode, clicking an outline entry moved the editor to the wrong line when the document had headings inside a blockquote or list.`
+
+1.3.1 沒上架過（合併版）：
+
+- 繁體中文：
+  ```
+  修正：表格或段落中使用 <br> 換行時，預覽中其後的內容會消失（表格只剩空格子）。
+  修正：文件中有寫在引用或清單裡的標題時，編輯模式下點選目錄，編輯器會跳到錯誤的行。
+  ```
+- English：
+  ```
+  Fixed: content after a <br> line break (for example inside a table cell) no longer disappears from the preview.
+  Fixed: in edit mode, clicking an outline entry moved the editor to the wrong line when the document had headings inside a blockquote or list.
+  ```
+
+GitHub：先雙擊 `dist\git_push.bat`（commit＋push main，訊息在 `dist\git_commit_msg.txt`），確認 `dist\git_push.log` 最後一行是 `RESULT=OK`，再雙擊 `dist\git_tag.bat`（建立並推送 tag v1.3.2，看 `dist\git_tag.log`）。Release 附上 `setup.exe`（不放 MSIX）。
+
 ---
 
 ## 3. Partner Center 逐項填寫

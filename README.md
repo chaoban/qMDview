@@ -36,6 +36,10 @@ cmake -S . -B C:\build\qMDView -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build C:\build\qMDView
 ```
 
+### 回歸測試
+
+修改程式後，在檔案總管雙擊 `run_tests.bat`，`dist\test_results.log` 最後一行為 `RESULT=OK` 即全部通過（約 5 秒；第一次需編譯）。測試另建在 `%LOCALAPPDATA%\qMDView_ms-tests`，使用暫存設定檔，不影響 Release 建置與正式設定。模組劃分、每次修改要手動檢查的項目見 [MODULES.md](MODULES.md)。
+
 ### 介面翻譯（多國語系）
 
 - 原始字串是繁體中文，寫在程式碼的 `tr()` 與 `mainwindow.ui`；英文翻譯在 `translations/qMDView_en.ts`
@@ -98,6 +102,9 @@ qMDView/
 ├─ CMakeLists.txt
 ├─ build_installer.bat          一鍵編譯＋打包安裝程式
 ├─ build_msix.bat               一鍵編譯＋打包 Microsoft Store 用的 MSIX
+├─ run_tests.bat                一鍵編譯＋執行回歸測試（結果在 dist\test_results.log）
+├─ MODULES.md                   模組地圖、改動影響矩陣、手動檢查清單、優化待辦
+├─ tests/                       每個模組的自動測試（Qt Test；-DQMDVIEW_BUILD_TESTS=ON 才建置）
 ├─ msix/
 │  ├─ AppxManifest.xml.in       MSIX 資訊清單範本（身分、檔案關聯、runFullTrust）
 │  ├─ store_identity.cmd        Partner Center 產品身分識別（第一次上架前填寫）

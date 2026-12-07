@@ -539,7 +539,10 @@ QList<int> MarkdownView::headingSourceLines(const QString &markdown)
     static const QRegularExpression atx(QStringLiteral("^ {0,3}#{1,6}(\\s|$)"));
     static const QRegularExpression setext(QStringLiteral("^ {0,3}(=+|-+)[ \\t]*$"));
     static const QRegularExpression fence(QStringLiteral("^ {0,3}(`{3,}|~{3,})"));
-    static const QRegularExpression listItem(QStringLiteral("^\\s*([-*+]|\\d+[.)])\\s"));
+    // 容器標記：引用 > 與清單項目（- * + 1. 1)）。標題可以放在容器內（> # 標題、- # 標題），
+    // 預覽與目錄都會列出，所以這裡也要先剝掉標記再判斷，否則目錄索引與行號會錯開（1.3.2 修正）
+    static const QRegularExpression quoteMarker(QStringLiteral("^ {0,3}> ?"));
+    static const QRegularExpression listMarker(QStringLiteral("^ {0,3}([-*+]|\\d{1,9}[.)])([ \\t]+|$)"));
 
     QList<int> lines;
     const int fmLen = frontMatterLength(markdown);
@@ -547,37 +550,70 @@ QList<int> MarkdownView::headingSourceLines(const QString &markdown)
     const QStringList rows = markdown.mid(fmLen).split(QLatin1Char('\n'));
 
     QString openFence;
+    bool fenceInQuote = false;   // 引用內的圍欄：引用結束（下一行沒有 >）時區塊也結束
+    int fenceIndent = 0;         // 清單內的圍欄：縮排小於清單內容位置時區塊也結束
     bool prevIsParagraph = false;
+    bool prevQuoted = false;
     for (int i = 0; i < rows.size(); ++i) {
         const QString &row = rows.at(i);
-        const QRegularExpressionMatch fm = fence.match(row);
+
+        // 剝掉行首的容器標記（可巢狀，例如 "> - # 標題"）
+        QString inner = row;
+        bool quoted = false;
+        bool listed = false;
+        for (;;) {
+            QRegularExpressionMatch m = quoteMarker.match(inner);
+            if (m.hasMatch()) {
+                quoted = true;
+            } else {
+                m = listMarker.match(inner);
+                if (!m.hasMatch())
+                    break;
+                listed = true;
+            }
+            inner = inner.mid(m.capturedLength());
+        }
+        const bool blank = row.trimmed().isEmpty();
 
         if (!openFence.isEmpty()) { // 在程式碼區塊內
-            if (fm.hasMatch() && fm.captured(1).at(0) == openFence.at(0)
-                && fm.captured(1).size() >= openFence.size())
-                openFence.clear();
-            prevIsParagraph = false;
-            continue;
+            bool containerEnded = false;
+            if (fenceInQuote)
+                containerEnded = !quoted;
+            else if (fenceIndent > 0)
+                containerEnded = !blank && indentWidth(row) < fenceIndent;
+            if (!containerEnded) {
+                const QRegularExpressionMatch fm = fence.match(fenceInQuote ? inner : row);
+                if (fm.hasMatch() && fm.capturedView(1).front() == openFence.front()
+                    && fm.capturedLength(1) >= openFence.size())
+                    openFence.clear();
+                prevIsParagraph = false;
+                continue;
+            }
+            openFence.clear(); // 容器結束，區塊跟著結束；這一行照一般規則處理
         }
+
+        const QRegularExpressionMatch fm = fence.match(inner);
         if (fm.hasMatch()) {
             openFence = fm.captured(1);
+            fenceInQuote = quoted;
+            fenceIndent = (!quoted && listed) ? int(row.size() - inner.size()) : 0;
             prevIsParagraph = false;
             continue;
         }
-        if (atx.match(row).hasMatch()) {
+        if (atx.match(inner).hasMatch()) {
             lines.append(lineOffset + i);
             prevIsParagraph = false;
             continue;
         }
-        if (prevIsParagraph && setext.match(row).hasMatch()) {
+        if (prevIsParagraph && quoted == prevQuoted && !listed && setext.match(inner).hasMatch()) {
             lines.append(lineOffset + i - 1);
             prevIsParagraph = false;
             continue;
         }
-        const QString t = row.trimmed();
-        prevIsParagraph = !t.isEmpty() && !row.startsWith(QLatin1String("    "))
-                          && !t.startsWith(QLatin1Char('>')) && !t.startsWith(QLatin1Char('|'))
-                          && !t.startsWith(QLatin1Char('<')) && !listItem.match(row).hasMatch();
+        const QString t = inner.trimmed();
+        prevIsParagraph = !t.isEmpty() && !listed && !inner.startsWith(QLatin1String("    "))
+                          && !t.startsWith(QLatin1Char('|')) && !t.startsWith(QLatin1Char('<'));
+        prevQuoted = quoted;
     }
     return lines;
 }

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(qMDView VERSION 1.3.1 LANGUAGES CXX)
+project(qMDView VERSION 1.3.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -94,6 +94,14 @@ set_target_properties(qMDView PROPERTIES
     WIN32_EXECUTABLE TRUE
     MACOSX_BUNDLE TRUE
 )
+
+# 回歸測試（預設不建置）：run_tests.bat 會以 -DQMDVIEW_BUILD_TESTS=ON 另外建一份到
+# %LOCALAPPDATA%\qMDView_ms-tests，不影響 build_installer.bat 的 Release 建置。說明見 MODULES.md
+option(QMDVIEW_BUILD_TESTS "Build the regression tests in tests/" OFF)
+if(QMDVIEW_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS qMDView
